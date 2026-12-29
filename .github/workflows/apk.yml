@@ -12,9 +12,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: unzip -q O_Ultimo_Trem_Android_ajustado.zip
-      - run: cd O_Ultimo_Trem_Android && gradle assembleDebug
+      - run: |
+          z=$(ls *ajustado*.zip 2>/dev/null | head -1)
+          z=${z:-$(ls *.zip | head -1)}
+          unzip -q "$z" -d projeto
+          cd "$(dirname "$(find projeto -name 'settings.gradle*' | head -1)")"
+          sed -i '/POST_NOTIFICATIONS/d' app/src/main/AndroidManifest.xml
+          find app/src -name MainActivity.java -exec sed -i '/^ *solicitarPermissaoNotificacao();/d' {} +
+          gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: APK
-          path: O_Ultimo_Trem_Android/app/build/outputs/apk/debug/app-debug.apk
+          path: projeto/**/app-debug.apk
